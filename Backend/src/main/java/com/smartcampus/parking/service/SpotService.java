@@ -19,12 +19,19 @@ public class SpotService {
         this.spotRepository = spotRepository;
     }
 
-    /** F2 / F4: list spots, every filter is optional. */
-    public List<SpotResponse> findSpots(String zone, SpotStatus status, SpotType type) {
+    /**
+     * F2 / F4: list spots, every filter is optional.
+     * Faculty spots are visible to Faculty and Admin only (canSeeFacultySpots).
+     */
+    public List<SpotResponse> findSpots(String zone, SpotStatus status, SpotType type, boolean canSeeFacultySpots) {
+        if (type == SpotType.Faculty && !canSeeFacultySpots) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Faculty parking information is for faculty only");
+        }
         return spotRepository.findAll().stream()
                 .filter(s -> zone == null || s.getZoneName().equalsIgnoreCase(zone))
                 .filter(s -> status == null || s.getStatus() == status)
                 .filter(s -> type == null || s.getSpotType() == type)
+                .filter(s -> canSeeFacultySpots || s.getSpotType() != SpotType.Faculty)
                 .map(SpotResponse::from)
                 .toList();
     }
