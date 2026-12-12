@@ -7,7 +7,6 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -27,15 +26,10 @@ public class SpotController {
                                    @RequestParam(required = false) SpotStatus status,
                                    @RequestParam(required = false) SpotType type,
                                    Authentication auth) {
-        // F4: faculty spots are visible to Faculty only
-        if (type == SpotType.Faculty && !hasRole(auth, "ROLE_FACULTY") && !hasRole(auth, "ROLE_ADMIN")) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Faculty parking information is for faculty only");
-        }
-        return spotService.findSpots(zone, status, type)
-                .stream()
-                .filter(spot -> hasRole(auth, "ROLE_FACULTY") || hasRole(auth, "ROLE_ADMIN")
-                        || spot.type() != SpotType.Faculty)
-                .toList();    }
+        // F4: the rule "faculty spots are for faculty only" is applied in SpotService (Service layer)
+        boolean canSeeFacultySpots = hasRole(auth, "ROLE_FACULTY") || hasRole(auth, "ROLE_ADMIN");
+        return spotService.findSpots(zone, status, type, canSeeFacultySpots);
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
